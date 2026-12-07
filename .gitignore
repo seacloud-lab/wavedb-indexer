@@ -1,0 +1,6 @@
+.vscode
+__pycache__
+logs
+local_settings.py
+.idea
+.env
