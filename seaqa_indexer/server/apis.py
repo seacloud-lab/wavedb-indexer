@@ -148,8 +148,8 @@ def project_storage_usage():
         'usage': {
             'file_size': usage['file_size'],
             'file_object_count': usage['file_object_count'],
-            'crawl_data_size': usage['crawl_data_size'],
-            'crawl_object_count': usage['crawl_object_count'],
+            'connection_data_size': usage['connection_data_size'],
+            'connection_object_count': usage['connection_object_count'],
         },
     }), 200
 

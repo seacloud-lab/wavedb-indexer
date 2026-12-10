@@ -117,8 +117,8 @@ def test_local_backend_prefix_delete_is_exact_and_reports_usage(tmp_path):
 
     assert (tmp_path / f'project_attachments/projects/{project_uuid}/attachments/records/1/a').exists() is False
     assert (tmp_path / f'project_attachments/projects/{project_uuid}/attachments/records/10/a').read_bytes() == b'10'
-    assert usage['crawl_data_size'] == 4
-    assert usage['crawl_object_count'] == 1
+    assert usage['connection_data_size'] == 4
+    assert usage['connection_object_count'] == 1
 
 
 def test_local_backend_prefix_delete_only_scans_and_cleans_matching_tree(tmp_path):

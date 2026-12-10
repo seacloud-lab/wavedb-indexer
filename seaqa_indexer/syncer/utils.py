@@ -31,8 +31,8 @@ def get_project_storage_usage(backend, project_uuid):
     return {
         'file_size': file_size,
         'file_object_count': file_count,
-        'crawl_data_size': connection_size,
-        'crawl_object_count': connection_count,
+        'connection_data_size': connection_size,
+        'connection_object_count': connection_count,
     }
 
 
