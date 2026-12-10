@@ -9,8 +9,6 @@ from seaqa_indexer.index.index_utils import (
     update_connection_index,
     update_connection_content_vector_index,
     update_connection_summary_index,
-    update_ticket_index,
-    update_tickets_summary_index,
     update_knowledge_base_summary_index,
     update_knowledge_base_index
 )
@@ -20,10 +18,8 @@ from seaqa_indexer.config import SEASEARCH_URL, SEASEARCH_TOKEN
 from seaqa_indexer.index.utils import (
     gen_index_name_by_type,
     gen_kb_index_name,
-    gen_ticket_index_name,
     gen_conn_summary_index_name,
     gen_kb_summary_index_name,
-    gen_ticket_summary_index_name,
     gen_content_vector_index_name
 )
 
@@ -50,10 +46,6 @@ class IndexManager:
         update_knowledge_base_index(project_uuid, self.db_session_class, is_rebuild=True)
         update_knowledge_base_summary_index(project_uuid, self.db_session_class, is_rebuild=True)
 
-        # update ticket index
-        update_ticket_index(project_uuid, self.db_session_class, is_rebuild=True)
-        update_tickets_summary_index(project_uuid, self.db_session_class, is_rebuild=True)
-
     def generate_index_names(self, connection_id: str, project_uuid: str) -> list:
         index_names = []
         if connection_id:
@@ -65,9 +57,6 @@ class IndexManager:
         elif project_uuid:
             index_names.append(gen_kb_index_name(project_uuid))
             index_names.append(gen_kb_summary_index_name(project_uuid))
-
-            index_names.append(gen_ticket_index_name(project_uuid))
-            index_names.append(gen_ticket_summary_index_name(project_uuid))
 
         return index_names
 

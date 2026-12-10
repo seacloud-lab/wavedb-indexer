@@ -39,14 +39,6 @@ class SeaqaDB(object):
             }).fetchone()
             return row
 
-    def get_portal_customer_email_domains(self, project_uuid):
-        project_uuid = uuid_str_to_36_chars(project_uuid)
-        with self.db_session_class() as session:
-            sql = """SELECT id, email_domain
-                     FROM portal_customers
-                     WHERE project_uuid=:project_uuid"""
-            return session.execute(text(sql), {'project_uuid': project_uuid}).fetchall()
-
     def get_connection_oauth_page(self, connection_type, offset=0, limit=100):
         with self.db_session_class() as session:
             sql = """
@@ -314,38 +306,10 @@ class SeaqaDB(object):
             session.execute(text(cmd), {'project_uuid': project_uuid, 'indexed_at': indexed_at})
             session.commit()
 
-    def update_ticket_indexed_at(self, project_uuid, indexed_at):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            cmd = """UPDATE projects SET ticket_indexed_at=:indexed_at WHERE uuid=:project_uuid"""
-            session.execute(text(cmd), {'project_uuid': project_uuid, 'indexed_at': indexed_at})
-            session.commit()
-
-    def update_portal_issue_indexed_at(self, project_uuid, indexed_at):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            cmd = """UPDATE projects SET portal_issue_indexed_at=:indexed_at WHERE uuid=:project_uuid"""
-            session.execute(text(cmd), {'project_uuid': project_uuid, 'indexed_at': indexed_at})
-            session.commit()
-
     def update_knowledge_base_ai_indexed_at(self, project_uuid, ai_indexed_at):
         project_uuid = uuid_str_to_32_chars(project_uuid)
         with self.db_session_class() as session:
             cmd = """UPDATE projects SET knowledge_base_ai_indexed_at=:ai_indexed_at WHERE uuid=:project_uuid"""
-            session.execute(text(cmd), {'project_uuid': project_uuid, 'ai_indexed_at': ai_indexed_at})
-            session.commit()
-
-    def update_ticket_ai_indexed_at(self, project_uuid, ai_indexed_at):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            cmd = """UPDATE projects SET ticket_ai_indexed_at=:ai_indexed_at WHERE uuid=:project_uuid"""
-            session.execute(text(cmd), {'project_uuid': project_uuid, 'ai_indexed_at': ai_indexed_at})
-            session.commit()
-
-    def update_portal_issue_ai_indexed_at(self, project_uuid, ai_indexed_at):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            cmd = """UPDATE projects SET portal_issue_ai_indexed_at=:ai_indexed_at WHERE uuid=:project_uuid"""
             session.execute(text(cmd), {'project_uuid': project_uuid, 'ai_indexed_at': ai_indexed_at})
             session.commit()
 
@@ -355,34 +319,10 @@ class SeaqaDB(object):
             sql = "SELECT knowledge_base_indexed_at FROM projects WHERE uuid=:project_uuid AND deleted=false"
             return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
 
-    def get_ticket_indexed_at_by_project_uuid(self, project_uuid):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            sql = "SELECT ticket_indexed_at FROM projects WHERE uuid=:project_uuid AND deleted=false"
-            return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
-
-    def get_portal_issue_indexed_at_by_project_uuid(self, project_uuid):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            sql = "SELECT portal_issue_indexed_at FROM projects WHERE uuid=:project_uuid AND deleted=false"
-            return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
-
     def get_kb_ai_info_by_project_uuid(self, project_uuid):
         project_uuid = uuid_str_to_32_chars(project_uuid)
         with self.db_session_class() as session:
             sql = """SELECT uuid, knowledge_base_ai_indexed_at FROM projects WHERE uuid=:project_uuid AND (deleted=false OR deleted IS NULL)"""
-            return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
-
-    def get_ticket_ai_info_by_project_uuid(self, project_uuid):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            sql = "SELECT ticket_ai_indexed_at FROM projects WHERE uuid=:project_uuid AND deleted=false"
-            return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
-
-    def get_portal_issue_ai_info_by_project_uuid(self, project_uuid):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            sql = "SELECT portal_issue_ai_indexed_at FROM projects WHERE uuid=:project_uuid AND deleted=false"
             return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
 
     def get_recently_updated_connections(self, days=7):
@@ -400,9 +340,7 @@ class SeaqaDB(object):
             sql = """SELECT uuid
                      FROM projects 
                      WHERE deleted = false 
-                     AND (knowledge_base_indexed_at >= DATE_SUB(NOW(), INTERVAL :days DAY) 
-                     OR ticket_indexed_at >= DATE_SUB(NOW(), INTERVAL :days DAY) 
-                     OR portal_issue_indexed_at >= DATE_SUB(NOW(), INTERVAL :days DAY))
+                     AND knowledge_base_indexed_at >= DATE_SUB(NOW(), INTERVAL :days DAY)
                      """
             return session.execute(text(sql), {'days': days}).fetchall()
 

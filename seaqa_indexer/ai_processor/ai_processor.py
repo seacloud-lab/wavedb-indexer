@@ -5,8 +5,6 @@ import json
 from seaqa_indexer.utils.seaqa_ai_api import SeaQAAIAPI
 from seaqa_indexer.seadb_models.knowledge_base_seadb_api import KnowledgeBaseSeaDBAPI
 from seaqa_indexer.utils.constants import AIStatus
-from seaqa_indexer.seadb_models.ticket_seadb_api import TicketSeaDBAPI
-from seaqa_indexer.seadb_models.portal_issue_seadb_api import PortalIssueSeaDBAPI
 from seaqa_indexer.handlers import get_handler
 
 from seaqa_indexer.seadb_models.models import SchemaTables
@@ -102,85 +100,5 @@ def process_knowledge_base_ai(seadb_api, project_uuid):
             seadb_api.update_rows(project_uuid, table_name, updates)
 
     logger.info('Finish AI process knowledge base of project: %s', project_uuid)
-
-    return ai_processing_count
-
-
-def process_portal_issue_ai(seadb_api, project_uuid):
-    page_size = 100
-    updates = []
-    table_name = SchemaTables.PORTAL_ISSUES.table_name()
-    portal_issue_seadb_api = PortalIssueSeaDBAPI(project_uuid)
-    seaqa_ai_api = SeaQAAIAPI()
-
-    logger.info('Start AI process portal issues of project: %s', project_uuid)
-    ai_processing_count = 0
-    while True:
-        rows = portal_issue_seadb_api.get_need_ai_portal_issues_by_page(page_size)
-        if not rows:
-            break
-        for row in rows:
-            pk = row.get('_pk')
-            title = row.get('title', '')
-            content = row.get('content', '')
-            full_content = f"Title: {title}\n\nContent: {content}\n"
-            summary = seaqa_ai_api.generate_summary(full_content, 'portal_issue', project_uuid)
-            vector = seaqa_ai_api.generate_embedding(summary, project_uuid)
-            updates.append({
-                "pk": pk,
-                "row": {
-                    "ai_summary": summary,
-                    "ai_summary_vector": vector,
-                    "ai_processed_time": datetime.datetime.now(datetime.UTC).isoformat()
-                }
-            })
-            ai_processing_count += 1
-            if len(updates) >= BATCH_SIZE:
-                seadb_api.update_rows(project_uuid, table_name, updates)
-                updates = []
-        if updates:
-            seadb_api.update_rows(project_uuid, table_name, updates)
-
-    logger.info('Finish AI process portal issues of project: %s', project_uuid)
-
-    return ai_processing_count
-
-
-def process_ticket_ai(seadb_api, project_uuid):
-    page_size = 100
-    updates = []
-    table_name = SchemaTables.TICKETS.table_name()
-    ticket_seadb_api = TicketSeaDBAPI(project_uuid)
-    seaqa_ai_api = SeaQAAIAPI()
-
-    logger.info('Start AI process tickets of project: %s', project_uuid)
-    ai_processing_count = 0
-    while True:
-        rows = ticket_seadb_api.get_need_ai_tickets_by_page(page_size)
-        if not rows:
-            break
-        for row in rows:
-            pk = row.get('_pk')
-            title = row.get('title', '')
-            content = row.get('content', '')
-            full_content = f"Title: {title}\n\nContent: {content}\n"
-            summary = seaqa_ai_api.generate_summary(full_content, 'ticket', project_uuid)
-            vector = seaqa_ai_api.generate_embedding(summary, project_uuid)
-            updates.append({
-                "pk": pk,
-                "row": {
-                    "ai_summary": summary,
-                    "ai_summary_vector": vector,
-                    "ai_processed_time": datetime.datetime.now(datetime.UTC).isoformat()
-                }
-            })
-            ai_processing_count += 1
-            if len(updates) >= BATCH_SIZE:
-                seadb_api.update_rows(project_uuid, table_name, updates)
-                updates = []
-        if updates:
-            seadb_api.update_rows(project_uuid, table_name, updates)
-
-    logger.info('Finish AI process tickets of project: %s', project_uuid)
 
     return ai_processing_count

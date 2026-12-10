@@ -1,7 +1,8 @@
 import json
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from seaqa_indexer.handlers.email_handler import EmailHandler
+from seaqa_indexer.seadb_models.email_seadb_api import EmailSeaDBAPI
 
 THREAD_ID = 7
 THREAD_ROW = {
@@ -9,7 +10,6 @@ THREAD_ROW = {
     'title': 'Export fails',
     'modified_time': '2026-10-27T02:00:00+00:00',
     'unread': True,
-    'linked_ticket': None,
     'deleted': False,
     'tags': None,
 }
@@ -113,3 +113,28 @@ class TestEmailMessageReceivedEvent:
             'carol@example.com', 'bob@example.com',
         ]
         assert all('old_value' not in event for event in message_events)
+
+
+def test_email_thread_storage_has_no_customer_association():
+    seadb_api = Mock()
+    seadb_api.insert_rows.return_value = {'pks': [1]}
+    with patch('seaqa_indexer.seadb_models.email_seadb_api.SeaDBAPI', return_value=seadb_api):
+        email_api = EmailSeaDBAPI('project-1')
+        email_api.save_thread_to_db(3, {
+            'subject': 'A thread',
+            'last_updated_at': '2026-10-27T01:00:00+00:00',
+            'customer_id': 42,
+        })
+
+    inserted_row = seadb_api.insert_rows.call_args.args[2][0]
+    assert 'customer_id' not in inserted_row
+
+
+def test_get_thread_query_does_not_select_customer_id():
+    seadb_api = Mock()
+    seadb_api.query_rows.return_value = {'results': []}
+    with patch('seaqa_indexer.seadb_models.email_seadb_api.SeaDBAPI', return_value=seadb_api):
+        email_api = EmailSeaDBAPI('project-1')
+        email_api.get_thread_by_pk(3, 1)
+
+    assert 'customer_id' not in seadb_api.query_rows.call_args.args[1]

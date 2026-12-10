@@ -62,7 +62,7 @@ class GeneralTaskSeaDBAPI:
         sql = (
             f"SELECT _pk, source_task_id, url, title, status, size, priority, assignees, participants, "
             f"version, others, content, due_date, modified_time, created_time, sync_time, deleted, "
-            f"outdated, record_modified_time, linked_ticket "
+            f"outdated, record_modified_time "
             f"FROM `{table_name}` "
             f"WHERE source_task_id IN ('{escaped_ids}')"
         )

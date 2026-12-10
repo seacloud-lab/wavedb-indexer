@@ -2,9 +2,9 @@
 
 set -e
 
-export PYTHONPATH=$PYTHONPATH:/opt/seaticket/seaqa-indexer/
+export PYTHONPATH=$PYTHONPATH:/opt/wavedb/wavedb-indexer/
 
-INDEXER_SCRIPT="/opt/seaticket/seaqa-indexer/seaqa_indexer/index/script/index_local.py"
+INDEXER_SCRIPT="/opt/wavedb/wavedb-indexer/seaqa_indexer/index/script/index_local.py"
 
 # ==================== Help ====================
 show_help() {

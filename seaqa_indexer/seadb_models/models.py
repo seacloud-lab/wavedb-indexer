@@ -8,15 +8,10 @@ class SchemaTables:
     DISCOURSE_TOPICS = SCHEMA.DiscourseTopicsTable
     DISCOURSE_REPLIES = SCHEMA.DiscourseRepliesTable
     SEAFILE = SCHEMA.SeafileTable
-    TICKETS = SCHEMA.TicketsTable
-    TICKET_COMMENTS = SCHEMA.TicketCommentsTable
-    TICKET_ACTIVITIES = SCHEMA.TicketActivitiesTable
     EMAIL = SCHEMA.EmailTable
     THREAD = SCHEMA.ThreadTable
     KNOWLEDGE_BASE = SCHEMA.KnowledgeBaseTable
     TAG = SCHEMA.TagTable
-    PORTAL_ISSUES = SCHEMA.PortalIssuesTable
-    PORTAL_ISSUE_COMMENTS = SCHEMA.PortalIssueCommentsTable
     AGENT_RUNS = SCHEMA.AgentRunsTable
     AGENT_ACTIONS = SCHEMA.AgentActionsTable
     NOTION = SCHEMA.NotionTable
