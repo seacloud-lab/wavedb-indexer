@@ -3,16 +3,11 @@ import datetime
 import json
 
 from seaqa_indexer.utils.seaqa_ai_api import SeaQAAIAPI
-from seaqa_indexer.seadb_models.knowledge_base_seadb_api import KnowledgeBaseSeaDBAPI
 from seaqa_indexer.utils.constants import AIStatus
 from seaqa_indexer.handlers import get_handler
 
-from seaqa_indexer.seadb_models.models import SchemaTables
-
 
 logger = logging.getLogger(__name__)
-
-BATCH_SIZE = 50
 
 def generate_summaries_and_vectors(seadb_api, seaqa_db, mq, connection_id):
     logger.info('start generate summaries and vectors, connection: %s', connection_id)
@@ -63,42 +58,3 @@ def generate_summaries_and_vectors(seadb_api, seaqa_db, mq, connection_id):
         ai_status['last_ai_processing_status'] = AIStatus.FAILED
         seaqa_db.update_ai_status_and_time(connection_id, json.dumps(ai_status))
     logger.info('Finish generate summaries and vectors, connection: %s', connection_id)
-
-def process_knowledge_base_ai(seadb_api, project_uuid):
-    page_size = 100
-    updates = []
-    table_name = SchemaTables.KNOWLEDGE_BASE.table_name()
-    knowledge_base_seadb_api = KnowledgeBaseSeaDBAPI(project_uuid)
-    seaqa_ai_api = SeaQAAIAPI()
-
-    logger.info('Start AI process knowledge base of project: %s', project_uuid)
-    ai_processing_count = 0
-    while True:
-        rows = knowledge_base_seadb_api.get_need_ai_knowledge_bases_by_page(page_size)
-        if not rows:
-            break
-        for row in rows:
-            pk = row.get('_pk')
-            title = row.get('title', '')
-            content = row.get('content', '')
-            full_content = f"Title: {title}\n\nContent: {content}\n"
-            summary = seaqa_ai_api.generate_summary(full_content, 'knowledge_base', project_uuid)
-            vector = seaqa_ai_api.generate_embedding(summary, project_uuid)
-            updates.append({
-                "pk": pk,
-                "row": {
-                    "ai_summary": summary,
-                    "ai_summary_vector": vector,
-                    "ai_processed_time": datetime.datetime.now(datetime.UTC).isoformat()
-                }
-            })
-            ai_processing_count += 1
-            if len(updates) >= BATCH_SIZE:
-                seadb_api.update_rows(project_uuid, table_name, updates)
-                updates = []
-        if updates:
-            seadb_api.update_rows(project_uuid, table_name, updates)
-
-    logger.info('Finish AI process knowledge base of project: %s', project_uuid)
-
-    return ai_processing_count

@@ -257,8 +257,6 @@ def keyword_search():
     connection_ids = data.get('connection_ids')
     time_from = data.get('time_from')
     time_to = data.get('time_to')
-    extra_sources = data.get('extra_sources', [])
-
     if not query:
         return {'error_msg': 'query invalid.'}, 400
 
@@ -270,7 +268,7 @@ def keyword_search():
     except:
         count = 20
 
-    results = application.app.index_manager.keyword_search(project_uuid, connection_ids, extra_sources, time_from, time_to, query, start=0, size=count)
+    results = application.app.index_manager.keyword_search(project_uuid, connection_ids, time_from, time_to, query, start=0, size=count)
 
     return {'results': results}, 200
 
@@ -286,7 +284,6 @@ def vector_search():
     query_vector = data.get('query_vector')
     project_uuid = data.get('project_uuid')
     connection_ids = data.get('connection_ids')
-    extra_sources = data.get('extra_sources', [])
     score_threshold = data.get('score_threshold')
 
     if not query_vector:
@@ -294,9 +291,6 @@ def vector_search():
 
     if not project_uuid:
         return {'error_msg': 'project_uuid invalid.'}, 400
-
-    if not isinstance(extra_sources, (list, tuple)):
-        return {'error_msg': 'extra_sources invalid.'}, 400
 
     try:
         score_threshold = int(score_threshold)
@@ -307,7 +301,7 @@ def vector_search():
         count = int(data.get('count'))
     except:
         count = 10
-    results = application.app.index_manager.vector_search(project_uuid, connection_ids, extra_sources, query_vector, top_k=count, score_threshold=score_threshold)
+    results = application.app.index_manager.vector_search(project_uuid, connection_ids, query_vector, top_k=count, score_threshold=score_threshold)
 
     return {'results': results}, 200
 
@@ -325,8 +319,6 @@ def vector_search_by_text():
     connection_ids = data.get('connection_ids')
     time_from = data.get('time_from')
     time_to = data.get('time_to')
-    extra_sources = data.get('extra_sources', [])
-
     if not query:
         return {'error_msg': 'query invalid.'}, 400
 
@@ -337,7 +329,7 @@ def vector_search_by_text():
         count = int(data.get('count'))
     except:
         count = 20
-    results = application.app.index_manager.vector_search_by_text(project_uuid, connection_ids, extra_sources, query, time_from, time_to, count)
+    results = application.app.index_manager.vector_search_by_text(project_uuid, connection_ids, query, time_from, time_to, count)
 
     return {'results': results}, 200
 

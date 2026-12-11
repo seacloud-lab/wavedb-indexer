@@ -2,14 +2,7 @@ import logging
 
 from seaqa_indexer.workers.base_task_worker import LockingTaskWorker, run_worker
 from seaqa_indexer.db import init_db_session_class
-from seaqa_indexer.utils.seasearch_api import SeaSearchAPI
-from seaqa_indexer.utils.seadb_api import SeaDBAPI
-from seaqa_indexer.utils.seaqa_db import SeaqaDB
-from seaqa_indexer.index.index_utils import (
-    update_connection_summary_index,
-    update_knowledge_base_summary_index,
-)
-from seaqa_indexer.config import SEASEARCH_URL, SEASEARCH_TOKEN
+from seaqa_indexer.index.index_utils import update_connection_summary_index
 
 
 logger = logging.getLogger(__name__)
@@ -32,10 +25,7 @@ class SummaryIndexTaskWorker(LockingTaskWorker):
 
     def process_message(self, data: dict):
         task_type = data.get('type', 'connection')
-        if task_type == 'knowledge_base':
-            project_uuid = data.get('project_uuid')
-            self.kb_task_handler(project_uuid)
-        elif task_type == 'connection':
+        if task_type == 'connection':
             connection_id = data.get('connection_id')
             self.work_task_handler(connection_id)
         else:
@@ -48,25 +38,11 @@ class SummaryIndexTaskWorker(LockingTaskWorker):
             connection_id
         )
 
-    def kb_task_handler(self, project_uuid):
-        self.execute_with_lock(
-            f'kb_{project_uuid}',
-            self.update_kb_ai_index,
-            project_uuid
-        )
-
     def update_ai_index(self, connection_id):
         try:
             update_connection_summary_index(connection_id, self.db_session_class)
         except Exception as e:
             logger.exception('Summary index connection: %s failed, error: %s', connection_id, e)
-
-    def update_kb_ai_index(self, project_uuid):
-        try:
-            update_knowledge_base_summary_index(project_uuid, self.db_session_class)
-        except Exception as e:
-            logger.exception('Summary index knowledge base of project: %s failed, error: %s', project_uuid, e)
-
 
 def main():
     run_worker(SummaryIndexTaskWorker)

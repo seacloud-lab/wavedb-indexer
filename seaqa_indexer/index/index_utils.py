@@ -1,21 +1,13 @@
 import logging
 import json
-import datetime
 
 from seaqa_indexer.utils.constants import IndexStatus, SUPPORT_VECTOR_RETRIEVAL_TYPES
 from seaqa_indexer.config import SEASEARCH_URL, SEASEARCH_TOKEN
-from seaqa_indexer.index.index_store.knowledge_base_index import KnowledgeBaseIndex
 from seaqa_indexer.utils.seasearch_api import SeaSearchAPI
 from seaqa_indexer.utils.seaqa_db import SeaqaDB
-from seaqa_indexer.seadb_models.knowledge_base_seadb_api import KnowledgeBaseSeaDBAPI
-from seaqa_indexer.index.utils import fix_summary, gen_kb_summary_index_name, gen_kb_index_name
-from seaqa_indexer.index.index_store.knowledge_base_summary_vector_index import KnowledgeBaseSummaryVectorIndex
 from seaqa_indexer.handlers import get_handler
 from seaqa_indexer.utils import get_since_time
 from seaqa_indexer.utils.seadb_api import SeaDBAPI
-
-from seaqa_indexer.seadb_models.models import SchemaTables
-
 
 
 logger = logging.getLogger(__name__)
@@ -56,31 +48,6 @@ def update_connection_index(connection_id, db_session_class, is_rebuild=False):
         seaqa_db.update_connection_status(connection_id, json.dumps(connection_status))
 
     logger.info('Finish index project connection %s, connection_type is %s', connection_id, connection_type)
-
-def update_knowledge_base_index(project_uuid, db_session_class, is_rebuild=False):
-    try:
-        logger.info('Start to index knowledge base project_uuid %s', project_uuid)
-        seasearch_api = SeaSearchAPI(SEASEARCH_URL, SEASEARCH_TOKEN)
-        kb_index = KnowledgeBaseIndex(seasearch_api)
-        seaqa_db = SeaqaDB(db_session_class)
-        kb_seadb_api = KnowledgeBaseSeaDBAPI(project_uuid)
-
-        project = seaqa_db.get_project_info_by_project_uuid(project_uuid)
-        if not project:
-            logger.warning('Project %s does not exist', project_uuid)
-            return
-        index_name = gen_kb_index_name(project_uuid)
-        kb_index.create_index_if_missing(index_name)
-        old_indexed_at = project.knowledge_base_indexed_at
-        since = get_since_time(old_indexed_at, is_rebuild)
-
-        kb_index.update(index_name, uuid_str_to_32_chars(project_uuid), kb_seadb_api, since)
-        indexed_at = datetime.datetime.now(datetime.UTC)
-        seaqa_db.update_knowledge_base_indexed_at(project_uuid, indexed_at)
-        logger.info('Finish to index knowledge base project_uuid %s', project_uuid)
-    except Exception as e:
-        logger.exception('update knowledge base: %s index failed, error: %s', project_uuid, e)
-
 
 def update_connection_content_vector_index(connection_id, db_session_class, is_rebuild=False):
     seadb_api = SeaDBAPI()
@@ -182,38 +149,3 @@ def update_connection_summary_index(connection_id, db_session_class, is_rebuild=
         logger.exception('Connection %s update AI index failed, error: %s', connection_id, e)
         ai_status['last_ai_index_status'] = IndexStatus.FAILED
         seaqa_db.update_ai_status_and_time(connection_id, json.dumps(ai_status))
-
-
-def update_knowledge_base_summary_index(project_uuid, db_session_class, is_rebuild=False):
-    logger.info('Start to index knowledge base summary vectors for project %s', project_uuid)
-
-    seadb_api = SeaDBAPI()
-    seaqa_db = SeaqaDB(db_session_class)
-
-    kb = seaqa_db.get_kb_ai_info_by_project_uuid(project_uuid)
-    if not kb:
-        logger.warning('Project %s does not exist', project_uuid)
-        return
-
-    last_kb_ai_indexed_at = kb.knowledge_base_ai_indexed_at
-
-    table_name = SchemaTables.KNOWLEDGE_BASE.table_name()
-    fixed_count = fix_summary(project_uuid, table_name, seadb_api)
-    if fixed_count > 0:
-        logger.info('Fixed %d missing embeddings for knowledge base of project: %s before indexing', fixed_count, project_uuid)
-
-    seasearch_api = SeaSearchAPI(SEASEARCH_URL, SEASEARCH_TOKEN)
-    kb_summary_vector_index = KnowledgeBaseSummaryVectorIndex(seasearch_api)
-    index_name = gen_kb_summary_index_name(project_uuid)
-
-    kb_summary_vector_index.create_index_if_missing(index_name)
-
-    since = get_since_time(last_kb_ai_indexed_at, is_rebuild)
-    try:
-        indexed_count = kb_summary_vector_index.update(table_name, index_name, project_uuid, seadb_api, since)
-        ai_indexed_at = datetime.datetime.now(datetime.UTC)
-        seaqa_db.update_knowledge_base_ai_indexed_at(project_uuid, ai_indexed_at)
-        logger.info('Finish knowledge base summary vector indexing for project %s, indexed %d documents at %s',
-                    project_uuid, indexed_count, ai_indexed_at)
-    except Exception as e:
-        logger.exception('Knowledge base summary vector of project %s indexing failed: %s', project_uuid, e)

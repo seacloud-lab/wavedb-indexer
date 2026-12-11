@@ -294,37 +294,6 @@ class SeaqaDB(object):
 
             return session.execute(text(sql)).fetchall()
 
-    def get_all_active_projects(self):
-        with self.db_session_class() as session:
-            sql = """SELECT uuid, knowledge_base_indexed_at FROM projects WHERE deleted=false"""
-            return session.execute(text(sql)).fetchall()
-
-    def update_knowledge_base_indexed_at(self, project_uuid, indexed_at):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            cmd = """UPDATE projects SET knowledge_base_indexed_at=:indexed_at WHERE uuid=:project_uuid"""
-            session.execute(text(cmd), {'project_uuid': project_uuid, 'indexed_at': indexed_at})
-            session.commit()
-
-    def update_knowledge_base_ai_indexed_at(self, project_uuid, ai_indexed_at):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            cmd = """UPDATE projects SET knowledge_base_ai_indexed_at=:ai_indexed_at WHERE uuid=:project_uuid"""
-            session.execute(text(cmd), {'project_uuid': project_uuid, 'ai_indexed_at': ai_indexed_at})
-            session.commit()
-
-    def get_project_info_by_project_uuid(self, project_uuid):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            sql = "SELECT knowledge_base_indexed_at FROM projects WHERE uuid=:project_uuid AND deleted=false"
-            return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
-
-    def get_kb_ai_info_by_project_uuid(self, project_uuid):
-        project_uuid = uuid_str_to_32_chars(project_uuid)
-        with self.db_session_class() as session:
-            sql = """SELECT uuid, knowledge_base_ai_indexed_at FROM projects WHERE uuid=:project_uuid AND (deleted=false OR deleted IS NULL)"""
-            return session.execute(text(sql), {'project_uuid': project_uuid}).fetchone()
-
     def get_recently_updated_connections(self, days=7):
         with self.db_session_class() as session:
             sql = """SELECT pc.id, pc.type, pc.project_uuid, pc.ai_indexed_at, pc.content_vector_indexed_at
@@ -333,15 +302,6 @@ class SeaqaDB(object):
                      WHERE p.deleted = false 
                      AND pc.deleted = false
                      AND pc.last_sync_time >= DATE_SUB(NOW(), INTERVAL :days DAY)"""
-            return session.execute(text(sql), {'days': days}).fetchall()
-
-    def get_recently_updated_projects(self, days=7):
-        with self.db_session_class() as session:
-            sql = """SELECT uuid
-                     FROM projects 
-                     WHERE deleted = false 
-                     AND knowledge_base_indexed_at >= DATE_SUB(NOW(), INTERVAL :days DAY)
-                     """
             return session.execute(text(sql), {'days': days}).fetchall()
 
     def get_need_cleaned_connections_by_type(self, recent_days, connection_type):
