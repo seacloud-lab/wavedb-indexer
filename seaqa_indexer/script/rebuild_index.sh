@@ -2,68 +2,48 @@
 
 set -e
 
-export PYTHONPATH=$PYTHONPATH:/opt/seaticket/seaqa-indexer/
+export PYTHONPATH="$PYTHONPATH:/opt/wavedb/wavedb-indexer/"
 
-INDEXER_SCRIPT="/opt/seaticket/seaqa-indexer/seaqa_indexer/index/script/index_local.py"
+INDEXER_SCRIPT="/opt/wavedb/wavedb-indexer/seaqa_indexer/script/index_local.py"
 
-# ==================== Help ====================
 show_help() {
     cat <<EOF
-Usage: $0 [options] <command> [arguments]
+Usage: $0 [options] --connection-id ID <update|clear>
 
 Commands:
-  update    Update index
-  clear     Delete index
+  update    Rebuild a connection's full-text and vector indexes
+  clear     Delete a connection's full-text and vector indexes
 
 Options:
   -h, --help                Show this help
   --log-file FILE           Log file path (default: output to terminal)
   --log-level LEVEL         Log level (default: info)
-
-Business arguments）:
-  --project-uuid UUID       UUID
-  --connection-id ID        ID
+  --connection-id ID        Connection ID to operate on (required)
 
 Examples:
   $0 --connection-id 25 update
-  $0 --project-uuid "19c91227-3b62-47f6-b3db-4db8d6c2c98b" update
-  $0 --project-uuid "19c91227-3b62-47f6-b3db-4db8d6c2c98b" --log-file /tmp/clear.log clear
-
+  $0 --connection-id 25 --log-file /tmp/clear.log clear
 EOF
 }
 
-
-if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     show_help
     exit 0
 fi
-
-COMMAND=""
-for arg in "$@"; do
-    if [[ "$arg" == "update" || "$arg" == "clear" ]]; then
-        COMMAND="$arg"
-        break
-    fi
-done
-
-if [[ -z "$COMMAND" ]]; then
-    echo "Error: The command 'update' or 'clear' must be specified." >&2
-    echo "Use -h to view help." >&2
-    exit 1
-fi
-
 
 LOG_LEVEL="info"
 LOG_FILE=""
 TEMP_ARGS=()
 
 while [[ $# -gt 0 ]]; do
-    case $1 in
+    case "$1" in
         --log-file)
+            [[ $# -ge 2 ]] || { echo "Error: --log-file requires a value" >&2; exit 2; }
             LOG_FILE="$2"
             shift 2
             ;;
         --log-level)
+            [[ $# -ge 2 ]] || { echo "Error: --log-level requires a value" >&2; exit 2; }
             LOG_LEVEL="$2"
             shift 2
             ;;
@@ -75,14 +55,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 CMD_ARGS=(--loglevel "$LOG_LEVEL")
-
-# Only pass `--logfile` if the user specifies a log file.
 if [[ -n "$LOG_FILE" ]]; then
     CMD_ARGS+=(--logfile "$LOG_FILE")
 fi
-
 CMD_ARGS+=("${TEMP_ARGS[@]}")
 
-# ==================== Build and execute commands ====================
 exec python "$INDEXER_SCRIPT" "${CMD_ARGS[@]}"
-

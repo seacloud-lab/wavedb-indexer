@@ -34,7 +34,7 @@ def test_backend_factory_rejects_local_configuration(monkeypatch):
 
 def test_local_backend_round_trips_project_and_connection_files(tmp_path):
     backend = LocalBackend(tmp_path)
-    project_path = '/projects/project-id/ticket/1/image.png'
+    project_path = '/projects/project-id/records/1/image.png'
     connection_path = 'projectid/12/34/report.txt'
 
     backend.upload_file_by_bytes(PROJECT_ATTACHMENTS, project_path, b'image')
@@ -108,17 +108,17 @@ def test_local_backend_rejects_path_traversal(tmp_path):
 def test_local_backend_prefix_delete_is_exact_and_reports_usage(tmp_path):
     backend = LocalBackend(tmp_path)
     project_uuid = 'd5439489-198f-4f54-9bb2-0261dd582ea3'
-    backend.upload_file_by_bytes(PROJECT_ATTACHMENTS, f'/projects/{project_uuid}/attachments/ticket/1/a', b'1')
-    backend.upload_file_by_bytes(PROJECT_ATTACHMENTS, f'/projects/{project_uuid}/attachments/ticket/10/a', b'10')
+    backend.upload_file_by_bytes(PROJECT_ATTACHMENTS, f'/projects/{project_uuid}/attachments/records/1/a', b'1')
+    backend.upload_file_by_bytes(PROJECT_ATTACHMENTS, f'/projects/{project_uuid}/attachments/records/10/a', b'10')
     backend.upload_file_by_bytes(CONNECTION_ATTACHMENTS, 'd5439489198f4f549bb20261dd582ea3/2/3/a', b'mail')
 
-    backend.delete_files_by_prefix(PROJECT_ATTACHMENTS, f'/projects/{project_uuid}/attachments/ticket/1/')
+    backend.delete_files_by_prefix(PROJECT_ATTACHMENTS, f'/projects/{project_uuid}/attachments/records/1/')
     usage = get_project_storage_usage(backend, project_uuid)
 
-    assert (tmp_path / f'project_attachments/projects/{project_uuid}/attachments/ticket/1/a').exists() is False
-    assert (tmp_path / f'project_attachments/projects/{project_uuid}/attachments/ticket/10/a').read_bytes() == b'10'
-    assert usage['crawl_data_size'] == 4
-    assert usage['crawl_object_count'] == 1
+    assert (tmp_path / f'project_attachments/projects/{project_uuid}/attachments/records/1/a').exists() is False
+    assert (tmp_path / f'project_attachments/projects/{project_uuid}/attachments/records/10/a').read_bytes() == b'10'
+    assert usage['connection_data_size'] == 4
+    assert usage['connection_object_count'] == 1
 
 
 def test_local_backend_prefix_delete_only_scans_and_cleans_matching_tree(tmp_path):

@@ -410,7 +410,7 @@ class GitHubSeaDBAPI:
         table_name = SchemaTables.GITHUB_ISSUES.table_name(connection_id=connection_id)
         sql = f"""SELECT `_pk`, `issue_id`, `issue_number`, `title`, `content`, `state`, `state_reason`, `labels`,
                 `issue_type`, `author`, `assignees`, `url`, `modified_time`,
-                `comment_count`, `deleted`, `outdated`, `linked_ticket`
+                `comment_count`, `deleted`, `outdated`
                 FROM `{table_name}` WHERE `issue_id` = {issue_id}"""
         response = self.seadb_api.query_rows(self.base_id, sql)
         if response and 'results' in response and response['results']:
